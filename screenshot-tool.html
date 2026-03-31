@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screenshot Tool</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+    }
+
+    /* ── Page Header ── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      height: 56px;
+      background: #1a1a2e;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .page-header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: #4f8ef7;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #3a7ae0;
+    }
+
+    .btn-capture {
+      background: #22c55e;
+      color: #fff;
+      padding: 6px 14px;
+      font-size: 13px;
+    }
+
+    .btn-capture:hover {
+      background: #16a34a;
+    }
+
+    /* ── Overlay ── */
+    .overlay {
+      position: fixed;
+      top: 80px;
+      left: 80px;
+      width: 520px;
+      height: 360px;
+      min-width: 280px;
+      min-height: 200px;
+      z-index: 2147483647;
+      display: flex;
+      flex-direction: column;
+      border-radius: 10px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255,255,255,0.08);
+      background: #16213e;
+      overflow: hidden;
+      /* resize handle is manual — no CSS resize */
+    }
+
+    /* ── Overlay Header ── */
+    .overlay-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      height: 44px;
+      background: #0f3460;
+      cursor: grab;
+      user-select: none;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .overlay-header:active {
+      cursor: grabbing;
+    }
+
+    .overlay-title {
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    /* ── Overlay Body ── */
+    .overlay-body {
+      flex: 1;
+      background: #1a1a2e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4a5568;
+      font-size: 13px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .overlay-body-placeholder {
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .overlay-body-placeholder svg {
+      opacity: 0.25;
+      margin-bottom: 8px;
+    }
+
+    /* ── Resize Handle ── */
+    .resize-handle {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 18px;
+      height: 18px;
+      cursor: nwse-resize;
+      z-index: 10;
+    }
+
+    .resize-handle::after {
+      content: "";
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      width: 10px;
+      height: 10px;
+      border-right: 2px solid rgba(255,255,255,0.3);
+      border-bottom: 2px solid rgba(255,255,255,0.3);
+      border-radius: 1px;
+    }
+
+    /* ── Page Content ── */
+    .page-content {
+      padding: 40px 24px;
+      color: #555;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="page-header">
+    <h1>Screengrab Tool</h1>
+    <button class="btn btn-primary" id="takeScreenshotBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      Take Screenshot
+    </button>
+  </header>
+
+  <main class="page-content">
+    <p>Press <strong>Take Screenshot</strong> in the header to open the preview overlay.</p>
+  </main>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("takeScreenshotBtn");
+
+      btn.addEventListener("click", openOverlay);
+
+      function openOverlay() {
+        // Only allow one overlay at a time
+        if (document.getElementById("screenshotOverlay")) return;
+
+        const overlay = document.createElement("div");
+        overlay.id = "screenshotOverlay";
+        overlay.className = "overlay";
+
+        overlay.innerHTML = `
+          <div class="overlay-header" id="overlayHeader">
+            <span class="overlay-title">Preview</span>
+            <button class="btn btn-capture" id="captureBtn">Capture</button>
+          </div>
+          <div class="overlay-body">
+            <div class="overlay-body-placeholder">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#a0aec0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+              <div>Preview area</div>
+            </div>
+            <div class="resize-handle" id="resizeHandle"></div>
+          </div>
+        `;
+
+        document.body.appendChild(overlay);
+
+        // ── Drag ──────────────────────────────────────────────
+        const header = document.getElementById("overlayHeader");
+        let dragging = false, dragOffsetX = 0, dragOffsetY = 0;
+
+        header.addEventListener("mousedown", (e) => {
+          // Don't drag when clicking the Capture button
+          if (e.target.closest("#captureBtn")) return;
+          dragging = true;
+          const rect = overlay.getBoundingClientRect();
+          dragOffsetX = e.clientX - rect.left;
+          dragOffsetY = e.clientY - rect.top;
+          e.preventDefault();
+        });
+
+        document.addEventListener("mousemove", onMouseMove);
+        document.addEventListener("mouseup", onMouseUp);
+
+        function onMouseMove(e) {
+          if (dragging) {
+            overlay.style.left = (e.clientX - dragOffsetX) + "px";
+            overlay.style.top  = (e.clientY - dragOffsetY) + "px";
+          }
+          if (resizing) {
+            const newW = Math.max(280, e.clientX - overlay.getBoundingClientRect().left + resizeDeltaX);
+            const newH = Math.max(200, e.clientY - overlay.getBoundingClientRect().top  + resizeDeltaY);
+            overlay.style.width  = newW + "px";
+            overlay.style.height = newH + "px";
+          }
+        }
+
+        function onMouseUp() {
+          dragging = false;
+          resizing = false;
+        }
+
+        // ── Resize ────────────────────────────────────────────
+        const resizeHandle = document.getElementById("resizeHandle");
+        let resizing = false, resizeDeltaX = 0, resizeDeltaY = 0;
+
+        resizeHandle.addEventListener("mousedown", (e) => {
+          resizing = true;
+          const rect = overlay.getBoundingClientRect();
+          resizeDeltaX = rect.right  - e.clientX;
+          resizeDeltaY = rect.bottom - e.clientY;
+          e.preventDefault();
+          e.stopPropagation();
+        });
+
+        // ── Capture ───────────────────────────────────────────
+        document.getElementById("captureBtn").addEventListener("click", capture);
+
+        function capture() {
+          console.log("capture() called");
+          // TODO: implement capture logic
+        }
+
+        // ── Cleanup ───────────────────────────────────────────
+        function cleanup() {
+          document.removeEventListener("mousemove", onMouseMove);
+          document.removeEventListener("mouseup", onMouseUp);
+        }
+
+        overlay.addEventListener("remove", cleanup);
+      }
+    })();
+  </script>
+
+</body>
+</html>
