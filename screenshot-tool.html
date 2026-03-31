@@ -117,6 +117,31 @@
       letter-spacing: 0.2px;
     }
 
+    .btn-close {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.08);
+      color: #a0aec0;
+      border-radius: 5px;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .btn-close:hover {
+      background: rgba(239, 68, 68, 0.75);
+      color: #fff;
+    }
+
+    .overlay-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     /* ── Overlay Body ── */
     .overlay-body {
       flex: 1;
@@ -205,7 +230,10 @@
         overlay.innerHTML = `
           <div class="overlay-header" id="overlayHeader">
             <span class="overlay-title">Preview</span>
-            <button class="btn btn-capture" id="captureBtn">Capture</button>
+            <div class="overlay-header-actions">
+              <button class="btn btn-capture" id="captureBtn">Capture</button>
+              <button class="btn btn-close" id="closeBtn" title="Close">&#x2715;</button>
+            </div>
           </div>
           <div class="overlay-body">
             <div class="overlay-body-placeholder">
@@ -267,6 +295,12 @@
           resizeDeltaY = rect.bottom - e.clientY;
           e.preventDefault();
           e.stopPropagation();
+        });
+
+        // ── Close ─────────────────────────────────────────────
+        document.getElementById("closeBtn").addEventListener("click", () => {
+          cleanup();
+          overlay.remove();
         });
 
         // ── Capture ───────────────────────────────────────────
